@@ -148,7 +148,7 @@ cd NetScope
 ```powershell
 cd app
 flutter pub get
-flutter build web --release --pwa-strategy=none
+flutter build web --release --pwa-strategy=none --no-web-resources-cdn
 cd ..
 ```
 

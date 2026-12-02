@@ -12,8 +12,18 @@ import json
 import time
 import asyncio
 import logging
+import mimetypes
 import threading
 from typing import Dict, Any, List, Optional
+
+# Ensure critical static asset MIME types even if Windows Registry overrides them
+mimetypes.add_type("application/javascript", ".js", strict=True)
+mimetypes.add_type("application/javascript", ".mjs", strict=True)
+mimetypes.add_type("application/wasm", ".wasm", strict=True)
+mimetypes.add_type("text/css", ".css", strict=True)
+mimetypes.add_type("application/json", ".json", strict=True)
+mimetypes.add_type("font/ttf", ".ttf", strict=True)
+mimetypes.add_type("font/otf", ".otf", strict=True)
 
 import win32pipe
 import win32file

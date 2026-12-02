@@ -72,6 +72,7 @@ try:
     import win32service
     import win32serviceutil
     import win32event
+    import win32timezone  # Required by win32serviceutil/pywin32 when frozen
     HAS_WIN32_SERVICE = True
 except Exception as e:
     logging.info(f"pywin32 service framework not available: {e}; running in standalone daemon mode.")
@@ -83,6 +84,8 @@ if HAS_WIN32_SERVICE:
         _svc_name_ = "NetScopeService"
         _svc_display_name_ = "NetScope Internet Usage Monitor Service"
         _svc_description_ = "Monitors and attributes 24/7 internet and network bandwidth consumption on Windows with zero simulation."
+        if getattr(sys, "frozen", False):
+            _exe_name_ = sys.executable
 
         def __init__(self, args):
             win32serviceutil.ServiceFramework.__init__(self, args)

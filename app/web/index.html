@@ -139,17 +139,21 @@
       </div>
     </div>
     <div class="app-title">NetScope</div>
-    <div class="app-subtitle">Windows Internet Usage Monitor</div>
-    <div class="loader-track">
+    <div class="app-subtitle" id="splash-status">Windows Internet Usage Monitor</div>
+    <div class="loader-track" id="splash-loader">
       <div class="loader-bar"></div>
     </div>
+    <button id="splash-retry" onclick="window.location.reload()" style="display:none;margin-top:18px;padding:8px 18px;border-radius:8px;border:1px solid rgba(0,229,255,0.5);background:rgba(0,229,255,0.12);color:#e2e8f0;font-size:13px;cursor:pointer;">Reload / إعادة المحاولة</button>
   </div>
 
   <script>
-    // Remove splash smoothly as soon as Flutter renders first frame or flutter-view mounts
+    var splashHidden = false;
+
     function hideSplash() {
+      if (splashHidden) return;
+      splashHidden = true;
       var splash = document.getElementById('splash-container');
-      if (splash && splash.style.opacity !== '0') {
+      if (splash) {
         splash.style.opacity = '0';
         splash.style.transform = 'scale(0.98)';
         setTimeout(function() {
@@ -158,19 +162,60 @@
       }
     }
 
+    function showBootDiagnostic(msg) {
+      if (splashHidden) return;
+      var status = document.getElementById('splash-status');
+      var retry = document.getElementById('splash-retry');
+      var splash = document.getElementById('splash-container');
+      if (status) {
+        status.textContent = msg;
+        status.style.color = '#fca5a5';
+      }
+      if (retry) {
+        retry.style.display = 'inline-block';
+      }
+      if (splash) {
+        splash.style.pointerEvents = 'auto';
+      }
+    }
+
     window.addEventListener('flutter-first-frame', hideSplash);
 
-    // MutationObserver fallback to catch when <flutter-view> or <flt-glass-pane> is added
+    // Fallback check only once Flutter actually injects a rendered canvas surface
     var observer = new MutationObserver(function(mutations, obs) {
-      if (document.querySelector('flutter-view') || document.querySelector('flt-glass-pane')) {
-        setTimeout(hideSplash, 100);
+      var fv = document.querySelector('flutter-view') || document.querySelector('flt-glass-pane');
+      if (fv && fv.querySelector('canvas')) {
+        setTimeout(hideSplash, 150);
         obs.disconnect();
       }
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
-    // Maximum failsafe timeout of 2.5s
-    setTimeout(hideSplash, 2500);
+    window.addEventListener('error', function(e) {
+      if (!splashHidden && e && e.message) {
+        showBootDiagnostic('Startup error: ' + e.message);
+      }
+    });
+
+    window.addEventListener('unhandledrejection', function(e) {
+      if (!splashHidden && e && e.reason) {
+        var msg = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+        showBootDiagnostic('Engine initialization failed: ' + msg);
+      }
+    });
+
+    setTimeout(function() {
+      if (!splashHidden) {
+        var status = document.getElementById('splash-status');
+        if (status) status.textContent = 'Initializing graphics engine...';
+      }
+    }, 8000);
+
+    setTimeout(function() {
+      if (!splashHidden) {
+        showBootDiagnostic('UI took too long to initialize. Click Reload or check WebView2 / logs.');
+      }
+    }, 25000);
   </script>
 
   <script src="flutter_bootstrap.js" async></script>

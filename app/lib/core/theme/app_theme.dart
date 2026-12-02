@@ -7,7 +7,8 @@ class AppTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.darkBackground,
       primaryColor: AppColors.primaryCyan,
-      fontFamily: 'Segoe UI',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: const ['NotoSansArabic', 'NotoSansSymbols'],
       colorScheme: const ColorScheme.dark(
         primary: AppColors.primaryCyan,
         secondary: AppColors.primaryTeal,
@@ -62,7 +63,8 @@ class AppTheme {
       brightness: Brightness.light,
       scaffoldBackgroundColor: AppColors.lightBackground,
       primaryColor: AppColors.primaryCyan,
-      fontFamily: 'Segoe UI',
+      fontFamily: 'Roboto',
+      fontFamilyFallback: const ['NotoSansArabic', 'NotoSansSymbols'],
       colorScheme: const ColorScheme.light(
         primary: AppColors.primaryCyan,
         secondary: AppColors.primaryTeal,

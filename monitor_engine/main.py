@@ -247,6 +247,20 @@ def main():
     except Exception:
         pass
 
+    import ctypes
+    import logging
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(message)s",
+        handlers=[logging.FileHandler(log_file_path, encoding="utf-8", errors="replace")] if log_file_path else [],
+    )
+
+    def _show_error_dialog(title: str, message: str):
+        try:
+            ctypes.windll.user32.MessageBoxW(0, message, title, 0x10)
+        except Exception:
+            pass
+
     # 2. Boot service in parallel with importing webview (no small splash popup)
     service_ready = threading.Event()
 
@@ -259,11 +273,31 @@ def main():
     webview_storage = os.path.join(local_app_data, "NetScope", "webview")
     os.makedirs(webview_storage, exist_ok=True)
 
-    import webview
+    try:
+        import webview
+    except Exception as e:
+        logging.exception("Failed importing pywebview")
+        _show_error_dialog(
+            "NetScope Startup Error",
+            f"Could not initialize desktop viewer:\n{e}\n\nPlease ensure Microsoft Edge WebView2 Runtime is installed.",
+        )
+        sys.exit(1)
+
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
     icon_path = find_app_icon()
 
-    service_ready.wait(timeout=5.0)
+    service_ready.wait(timeout=15.0)
+    if not is_service_responding():
+        ensure_background_service()
+    if not is_service_responding():
+        logging.error("NetScope background HTTP server did not respond on 127.0.0.1:58220")
+        _show_error_dialog(
+            "NetScope Startup Error",
+            "NetScope monitoring service could not start on local port 58220.\n"
+            f"Please check logs at:\n{log_file_path}",
+        )
+        sys.exit(1)
+
     settings = fetch_settings()
     launch_minimized = args.minimized or (
         settings.get("launch_minimized", "false").lower() == "true" and not args.show
@@ -348,11 +382,21 @@ def main():
 
     threading.Thread(target=start_tray, daemon=True, name="NetScopeTrayThread").start()
 
-    webview.start(
-        storage_path=webview_storage,
-        private_mode=False,
-        icon=icon_path if (icon_path and os.path.exists(icon_path)) else None,
-    )
+    try:
+        webview.start(
+            storage_path=webview_storage,
+            private_mode=False,
+            icon=icon_path if (icon_path and os.path.exists(icon_path)) else None,
+        )
+    except Exception as e:
+        logging.exception("WebView2 failed to start")
+        _show_error_dialog(
+            "NetScope - Microsoft Edge WebView2 Required",
+            "NetScope could not start its interface window.\n"
+            "Please install Microsoft Edge WebView2 Runtime (Evergreen) and try again.\n\n"
+            f"Details: {e}",
+        )
+        sys.exit(1)
 
 
 if __name__ == "__main__":
